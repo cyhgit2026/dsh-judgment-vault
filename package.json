@@ -1,0 +1,56 @@
+{
+  "name": "dsh-judgment-vault",
+  "description": "DSH judgment vault: agent-written reusable experience, search recall with Chinese compound support, use-after feedback, and positional pointers back to the source turn.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cyhgit2026/dsh-judgment-vault.git"
+  },
+  "homepage": "https://github.com/cyhgit2026/dsh-judgment-vault#readme",
+  "bugs": {
+    "url": "https://github.com/cyhgit2026/dsh-judgment-vault/issues"
+  },
+  "version": "1.1.0",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "vendor",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "experience",
+    "memory",
+    "cordis"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.2-rc.5": "compatible"
+      }
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1"
+  }
+}

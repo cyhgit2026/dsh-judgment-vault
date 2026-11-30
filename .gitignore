@@ -1,0 +1,21 @@
+# 开发过程归档：旧版本备份、历史报告、一次性脚本。
+# 不进公开仓库（package.json 的 files 也未声明它们）。
+docs/
+
+# 测试/维护脚本含本机绝对路径，对别人不可用，也不随插件发布。
+scripts/
+
+# Node
+node_modules/
+*.log
+
+# 本机运行时数据（库、mtime 缓存）不属于源码
+*.db
+*.db-wal
+*.db-shm
+.mtime-cache.json
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
+*.swp

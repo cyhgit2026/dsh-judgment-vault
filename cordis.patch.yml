@@ -1,0 +1,9 @@
+# dsh-judgment-vault bundle patch: one host row.
+#
+# 注册内容：
+#   - 工具 experience_search / experience_get / experience_feedback / experience_distill
+#   - 命令 /distill（手动触发兜底回扫）
+#   - systemPrompt section（每轮注入行为引导）
+- insert:
+    - id: dsh-judgment-vault
+      name: 'dsh-judgment-vault'

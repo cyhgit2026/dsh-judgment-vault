@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Experience library">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#1f6feb" opacity="0.12"/>
+  <rect x="15" y="17" width="30" height="6" rx="3" fill="#1f6feb" opacity="0.45"/>
+  <rect x="15" y="29" width="34" height="6" rx="3" fill="#1f6feb" opacity="0.7"/>
+  <rect x="15" y="41" width="22" height="6" rx="3" fill="#1f6feb"/>
+  <circle cx="46" cy="44" r="7" fill="#f5a623"/>
+  <path d="M46 39.5v9M41.5 44h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

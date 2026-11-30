@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Experience library",
+    "description": "Reusable experience from past sessions, searched automatically before a task and saved while working. After each search, the assistant explains in the reply how many entries matched and whether they were used — no need to expand the tool row."
+  }
+}
