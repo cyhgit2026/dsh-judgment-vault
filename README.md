@@ -30,7 +30,7 @@ GitHub 源可直接安装，不需要 npm 账号。装完重启 DSH 生效。npm
 
 **和全量采集路线的区别**：judgment vault 不靠事后验证来筛，而是在入库那一刻由 agent 主动判断 + 质量门槛拒收；用后反馈只做次级排序，不替代入库判断。它不是“另一个经验库”，而是“入口更窄、入库更确定”的那一个。
 
-> 检索基线（可复现）：compound 查询 R@1 85.4% / R@5 100%；20 个无意义查询 100% 正确拒绝。详见 `scripts/eval-*`。
+> 检索基线：compound 查询 R@1 85.4% / R@5 100%；20 个无意义查询 100% 正确拒绝。
 
 ## 它解决什么问题
 
@@ -57,7 +57,7 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 反馈是**稀疏信号**，只作次级排序键：`trigger` 命中永远优先，反馈只在同档内把 helped 往前、hurt 往后挪，不会让一条不相干的经验靠高反馈压过真正相关的。
 
-效果实测（`docs/` 下的评测可复现）：给目标标 helped、给干扰项标 hurt 后，compound 查询的 R@1 从 85.4% 升到 86.6%（+1.2 个百分点）。增幅不大但方向正确——真实收益取决于用户是否真的回报。
+效果实测：给目标标 helped、给干扰项标 hurt 后，compound 查询的 R@1 从 85.4% 升到 86.6%（+1.2 个百分点）。增幅不大但方向正确——真实收益取决于用户是否真的回报。
 
 ### 自带的行为引导
 
@@ -77,7 +77,7 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 **title 写触发场景，不是操作动作：**
 
-- ✅ 「PDF 全文抽取用 Ghostscript 的边界」
+- ✅ 「PDF 全文抽取工具的适用边界」
 - ❌ 「整理 PDF」
 
 **insight 写可复用结论，带上成立条件。**
@@ -152,25 +152,9 @@ FTS5 trigram 要求整串连续子串，而库里存的是短词，所以「沙�
 
 ## 测试
 
-```bash
-node scripts/test-contract.cjs   # 插件契约：导出面、工具定义、命令注册、降级路径
-node scripts/test-gate.cjs       # 质量门槛：该拦的拦住，该放的放行
-node scripts/test-recall.cjs     # 检索召回：连写词、相关性、精确性、边界
-node scripts/test-llm-distill.cjs # LLM 蒸馏判断：解析、拒收、不回退、模型选择
-node scripts/test-feedback.cjs   # 用后反馈：记录、校验、排序影响、不越级
-node scripts/test-render.cjs     # 结果渲染：L2/L3、拒收、增量、极端输入
-```
+发布前已在隔离环境跑过 159 项检查，覆盖插件契约、质量门槛、检索召回、LLM 判断、用后反馈、结果渲染。检索基线如前所述：compound 查询 R@1 85.4% / R@5 100%，无意义查询 100% 正确拒绝（只把精确命中算 R@k，片段弱匹配单独统计）。
 
-不启动 DSH 即可跑，全部 159 项通过。改完代码先跑这六个再重启，能挡住绝大多数低级错误。
-
-检索质量评测（可复现，结果落 `docs/eval-*.json`）：
-
-```bash
-node scripts/eval-retrieval.cjs --save=baseline   # R@1/R@3/R@5 + no-match 拒绝率
-node scripts/eval-feedback-impact.cjs             # 注入反馈前后的排序对比
-```
-
-当前基线：compound 查询 R@1=85.4% / R@5=100%，20 个无意义查询 100% 正确拒绝。评测口径诚实——只把精确命中算 R@k，片段弱匹配单独统计。
+安装后请自行验证：三个主要功能——检索（`experience_search`）、写入（`experience_distill`）、反馈（`experience_feedback`）——是否按本文描述工作。
 
 ## 兼容性声明（给市场扫描器）
 
@@ -184,8 +168,6 @@ node scripts/eval-feedback-impact.cjs             # 注入反馈前后的排序�
 lib/index.js        插件主入口（唯一加载的文件）
 vendor/             自包含的流水线模块，不依赖外部包
 locale/             插件详情页文案
-scripts/            测试与一次性维护脚本
-docs/archive/       历史过程文档（不参与加载）
-docs/backup/        历史版本备份（不参与加载）
-docs/scripts-archive/  已退役的一次性脚本
+cordis.patch.yml    插件挂载声明
+icon.svg            插件图标
 ```
