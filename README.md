@@ -32,7 +32,7 @@ GitHub 源可直接安装，不需要 npm 账号。装完重启 DSH 生效。
 2. **能被找回来** —— 检索要能吃住中文连写复合词（"沙箱权限" 能命中含 "沙箱" 的条目）
 3. **用的时候让人知道** —— 每次检索都在回复正文里交代命中情况
 
-## 三个工具
+## 四个工具
 
 | 工具 | 用途 |
 |---|---|
@@ -57,15 +57,17 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 ### 自带的行为引导
 
-插件通过 `ctx.systemPrompt.section()` 内置了一段精简提示（约 90 字），让模型**装上就会用**，不依赖用户手写 `AGENTS.md`：
+插件通过 `ctx.systemPrompt.section()` 内置了一段引导，让模型**装上就会用**，不依赖用户手写 `AGENTS.md`：
 
 ```
 ## 经验库
 任务开始前先调用 experience_search(keyword) 查一次可复用经验。
+被质疑、出错或解释原因时用事实说话：先回到日志、代码、工具结果等一手证据再回应，不确定就说明不确定，绝不编一个合理的解释来填空。查经验库只是获取事实的途径之一，不能代替对当前证据的核查。
 每次检索后，在回复正文用一句话说明命中几条、用没用、为什么不用——工具行默认折叠，用户看不见，不说明就等于没查。
+学到可复用的判断，当场用 experience_distill 写入，不要攒着、也不要反问用户要不要记。
 ```
 
-只保留这两条，是因为其余用法（get 下钻、L3 指针、title 写场景）都在工具的 `description` 里，模型真正调用时会看到。而「要不要去查库」这个决定发生在看到工具之前，必须由系统提示词驱动。
+这几条覆盖的是工具 `description` 管不到的地方——「要不要去查库」「被质疑时先查证据还是先编」「学到东西要不要主动沉淀」这些决定发生在看到工具之前，必须由系统提示词驱动。具体用法（get 下钻、L3 指针、title 写场景）仍留在各工具的 `description` 里。
 
 ### 写入时的两条要求
 
@@ -155,7 +157,7 @@ node scripts/test-feedback.cjs   # 用后反馈：记录、校验、排序影响
 node scripts/test-render.cjs     # 结果渲染：L2/L3、拒收、增量、极端输入
 ```
 
-不启动 DSH 即可跑，全部 156 项通过。改完代码先跑这六个再重启，能挡住绝大多数低级错误。
+不启动 DSH 即可跑，全部 159 项通过。改完代码先跑这六个再重启，能挡住绝大多数低级错误。
 
 检索质量评测（可复现，结果落 `docs/eval-*.json`）：
 
@@ -168,7 +170,9 @@ node scripts/eval-feedback-impact.cjs             # 注入反馈前后的排序�
 
 ## 兼容性声明（给市场扫描器）
 
-安装源为 npm 包；`package.json` 声明了 `dsh.bundle.patch`（`./cordis.patch.yml`），仓库带有 `dsh-plugin` topic，可被社区市场自动收录。当前在 DSH `0.2.2-rc.5` 上验证通过（见 `dsh.compatibility.dshReleases`）。
+安装源为 GitHub 仓库（`github:cyhgit2026/dsh-judgment-vault`）；`package.json` 声明了 `dsh.bundle.patch`（`./cordis.patch.yml`），仓库带有 `dsh-plugin` topic，可被社区市场自动收录。当前在 DSH `0.2.2-rc.5` 上验证通过（见 `dsh.compatibility.dshReleases`）。
+
+> 注：`dsh-experience-library` 这个 npm 名已被同类项目占用，故改用 `dsh-judgment-vault`；当前通过 GitHub 源安装，无需 npm 账号。
 
 ## 目录约定
 
