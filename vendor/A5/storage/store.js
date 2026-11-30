@@ -104,13 +104,17 @@ function search(db, query, opts) {
        OR e.evidence_quote LIKE ? ${ESC} OR s.summary LIKE ? ${ESC})
     ORDER BY rank_tier ASC, e.created_at DESC LIMIT ?`;
 
-  // 反馈只作次级排序键：rank_tier（trigger 命中）永远优先，
-  // 反馈只在同 tier 内部把 helped 往前、hurt 往后挪。稀疏信号，不能压过相关性。
+  // 反馈处理：
+  //  - hurt（"错了/误导"）是明确的错误信号，默认从召回中抑制——
+  //    否则一条错经验会永久有效、每次字面命中、还被要求复用，这是最大的伤害路径。
+  //    需显式 opts.includeHurt=true 才取回（用于人工检查/纠正）。
+  //  - helped 仅作同 tier 内的次级排序加权，不压过 trigger 相关性。
   function feedbackRank(rows) {
     let fb = {};
     try { fb = feedbackFor(db, rows.map(function (r) { return r.id; })); } catch (e) { fb = {}; }
-    const bonus = function (r) { return fb[r.id] === "helped" ? -1 : (fb[r.id] === "hurt" ? 1 : 0); };
-    return rows.slice().sort(function (a, b) {
+    const filtered = opts.includeHurt ? rows : rows.filter(function (r) { return fb[r.id] !== "hurt"; });
+    const bonus = function (r) { return fb[r.id] === "helped" ? -1 : 0; };
+    return filtered.slice().sort(function (a, b) {
       return (a.rank_tier - b.rank_tier)
         || (bonus(a) - bonus(b))
         || String(b.created_at || "").localeCompare(String(a.created_at || ""));

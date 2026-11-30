@@ -19,7 +19,7 @@ function experience_search(db, keyword, opts) {
   if (typeof keyword !== "string" || keyword.trim().length === 0) {
     return { found: false, count: 0, message: EMPTY_TEXT, results: [] };
   }
-  const o = Object.assign({ limit: DEFAULT_LIMIT }, opts || {});
+  const o = Object.assign({ limit: DEFAULT_LIMIT, includeHurt: false }, opts || {});
   const r = store.search(db, keyword.trim(), o);
   if (!r.hits || r.hits.length === 0) {
     return { found: false, count: 0, message: EMPTY_TEXT, results: [] };
