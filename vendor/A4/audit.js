@@ -118,9 +118,11 @@ function auditEntries(entries, l3Lookup, opts) {
   for (var i=0;i<list.length;i++) {
     var entry=list[i];
     if (!entry||typeof entry!=="object"){reject(entry,"INVALID_ENTRY","entry is not an object");continue;}
-    // 1) 明文密钥残留（先查）
-    var sec=scanPlaintextSecret(entry.evidence_quote);
-    if (sec){stats.secretHits++;reject(entry,sec.code,"plaintext secret in evidence_quote: "+sec.type);continue;}
+    // 1) 明文密钥残留（先查）：扫描所有会落库/外发的字段，不只是 evidence_quote。
+    // title(trigger) 与 gist(L1) 曾绕过此处——gist 是检索结果里唯一直接给模型的字段。
+    var secretScanText=[entry.trigger,(Array.isArray(entry.steps)?entry.steps.join("\n"):entry.steps),entry.verification,entry.evidence_quote].filter(function(x){return typeof x==="string";}).join("\n");
+    var sec=scanPlaintextSecret(secretScanText);
+    if (sec){stats.secretHits++;reject(entry,sec.code,"plaintext secret in entry: "+sec.type);continue;}
     // 2) 指针回溯
     var pr=checkPointer(entry.pointer,l3Lookup);
     if (!pr.ok){stats.pointerUntraceable++;reject(entry,"POINTER_UNTRACEABLE",pr.reason);continue;}

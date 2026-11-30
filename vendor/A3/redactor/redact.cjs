@@ -109,12 +109,21 @@ function detect(text, excludeRegions) {
       findings.push({ type: 'UNKNOWN_SECRET', start: s, end: e, entropy: shannonEntropy(mm[0]), source: 'detector-prefix' })
     }
   })
+  // 已知非密钥形态：UUID 与 git commit hash。它们熵高但语义明确是标识符，
+  // 被误删会让经验失去可操作的定位信息（"用 UUID 做幂等键，例如 <REDACTED>" 毫无意义）。
+  // 注意：只在「裸 token」通道跳过；厂商前缀通道(AKA/sk-/ghp_ 等)仍照常命中。
+  function isKnownIdentifierShape(tok) {
+    if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(tok)) return true // UUID
+    if (/^[0-9a-f]{7,40}$/.test(tok)) return true // git short/full hash（全小写 hex）
+    return false
+  }
   // (b) 裸高熵 token（含 base64/urlsafe 字符），忽略已被 (a) 或正则命中的区间
   var tokenRe = /[A-Za-z0-9_\-]{20,}/g
   while ((m = tokenRe.exec(text)) !== null) {
     var s2 = m.index, e2 = s2 + m[0].length
     if (overlaps(s2, e2)) continue
     if (findings.some(function (f) { return s2 < f.end && e2 > f.start })) continue
+    if (isKnownIdentifierShape(m[0])) continue
     var ent = shannonEntropy(m[0])
     // 技术标识符形态用更高门槛，避免把 assertSupportedJsonSchema 这类函数名删掉。
     var threshold = looksLikeIdentifier(m[0]) ? ENTROPY_MIN_IDENTIFIER : ENTROPY_MIN

@@ -52,6 +52,13 @@ function readSessionFile(filePath, lastSeq) {
   var diagnostics = []
   var meta = { frameCount: 0, frameFailures: 0, decompressedBytes: 0, lineCount: 0, parseErrorCount: 0, eventCount: 0, filteredOut: 0 }
   var result = { header: null, events: [], diagnostics: diagnostics, meta: meta }
+  // Node 版本能力检查：zstdDecompressSync 自 Node v22.15.0 起提供。
+  // 缺失时若不显式报错，会走 FRAME_DECOMPRESS_FAILED 诊断，最终表现为
+  // "/distill 扫描 N 个会话、新增 0 条"——静默失败，用户根本想不到是运行时版本问题。
+  if (typeof zlib.zstdDecompressSync !== "function") {
+    diagnostics.push(diag("ZSTD_UNSUPPORTED", { hint: "需要 Node >= 22.15.0，当前 " + process.version }))
+    return result
+  }
   var buf
   try { buf = fs.readFileSync(filePath) }
   catch (e) { diagnostics.push(diag("READ_FAILED", { reason: String((e && e.message) || e) })); return result }

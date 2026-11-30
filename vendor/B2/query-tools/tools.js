@@ -25,9 +25,11 @@ function experience_search(db, keyword, opts) {
     return { found: false, count: 0, message: EMPTY_TEXT, results: [] };
   }
   // 每条只给一句话摘要：够判断是否相关，正文用 experience_get(L2) 取。
+  // 纵深防御：gist 是唯一直接外发给模型的字段，写入侧虽已脱敏，这里再过一次，
+  // 防止历史脏数据（旧版本写入的未脱敏 gist）绕过边界。
   const results = r.hits.map(h => ({
     id: h.id,
-    gist: h.summary,
+    gist: safeOutbound(h.summary).text,
     status: h.status
   }));
   return { found: true, count: results.length, mode: r.mode, message: "", results,
