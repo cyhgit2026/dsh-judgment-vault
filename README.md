@@ -88,7 +88,7 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 L3 返回 `{session_id, seq_range}`，原文用 `sessionQuery.readEvent` 回读。这样库不存原文，不会膨胀，也逼着引用可回溯。
 
-> 兼容性：L3 回读依赖 DSH 的 `sessionQuery` 服务（由 `dsh-session-query-sqlite` 提供，随 DSH 桌面/Web 版一起安装）。精简配置若未挂载该服务，`experience_get(id, 'L2')` 仍可用，只有 L3 回读会失败。
+> 兼容性：会话定位依赖 DSH 的 `sessionQuery` 服务（由 `dsh-session-query-sqlite` 提供，随 DSH 桌面/Web 版一起安装）。精简配置若未挂载该服务，L3 回读会失败，且 `experience_distill` 写入也会因无法取得真实 seq 而被拒（`pointer_unresolved`）——这是刻意的：宁可拒绝，也不写入不可回溯的假指针。桌面/Web 标准版不受影响。
 
 ## 质量门槛
 
@@ -152,6 +152,8 @@ FTS5 trigram 要求整串连续子串，而库里存的是短词，所以「沙�
 | `EXPERIENCE_DB` | `~/.dsh/experience-library/experience.db` | 库位置 |
 
 > 自动蒸馏已默认关闭（它靠逐字抽取，实测产出真经验 0 条），相关的 `DSH_DISTILL_AUTO` / `DSH_DISTILL_THRESHOLD` / `DSH_DISTILL_SCAN_EVERY` 不再对普通用户生效，故不列入。冷启动补种请用 `/distill force`，走当前模型的语义判断。
+
+> 升级提示：本版本修复了 `gist` / `trigger` 未脱敏入库的问题，但**不会追溯清洗已存在的旧库**。若你从早期版本升级、且担心旧条目里留有明文，删除 `~/.dsh/experience-library/experience.db` 后用 `/distill force` 重建即可；检索结果中的旧 gist 即使残留，输出路径也已加脱敏兜底。
 
 ## 测试与数据说明
 
