@@ -146,9 +146,8 @@ FTS5 trigram 要求整串连续子串，而库里存的是短词，所以「沙�
 | 变量 | 默认 | 用途 |
 |---|---|---|
 | `EXPERIENCE_DB` | `~/.dsh/experience-library/experience.db` | 库位置 |
-| `DSH_DISTILL_AUTO` | 关闭 | 设为 `1` 开启自动蒸馏 |
-| `DSH_DISTILL_THRESHOLD` | 100 | 待蒸馏内容阈值 |
-| `DSH_DISTILL_SCAN_EVERY` | 30 | 每多少 step 检查一次 |
+
+> 自动蒸馏已默认关闭（它靠逐字抽取，实测产出真经验 0 条），相关的 `DSH_DISTILL_AUTO` / `DSH_DISTILL_THRESHOLD` / `DSH_DISTILL_SCAN_EVERY` 不再对普通用户生效，故不列入。冷启动补种请用 `/distill force`，走当前模型的语义判断。
 
 ## 测试
 
