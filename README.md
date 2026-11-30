@@ -2,7 +2,11 @@
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml)
 
+许可证：MIT · 版本：1.1.0
+
 > 装完之后，模型跨会话复用你已经验证过的判断，而不是每次都从零试错。
+>
+> 三条设计约束：只收 agent 主动判断 · 检索吃中文连写词 · 每次检索在正文交代命中。
 
 ## 安装
 
@@ -10,27 +14,27 @@
 dsh plugin --profile web add github:cyhgit2026/dsh-judgment-vault
 ```
 
-GitHub 源可直接安装，不需要 npm 账号。装完重启 DSH 生效。
+GitHub 源可直接安装，不需要 npm 账号。装完重启 DSH 生效。npm 发布后安装命令将简化为 `dsh plugin --profile web add dsh-judgment-vault`。
 
 库是空的？装完后用 `/distill force` 让**当前模型**扫一遍历史会话，补种第一批经验——不需要另配 key。
 
-## 和已有会话记忆的区别
+## 和普通记忆/日志的区别
 
-| 已有的会话记忆 | 经验库 |
+大多数“记忆”插件解决的是“记住发生了什么”；judgment vault 解决的是“记住什么做法是对的”。
+
+| 普通记忆/日志 | judgment vault |
 |---|---|
 | 按会话存，什么都说 | 只收 agent 主动判断的可复用结论 |
 | 召回靠上下文邻近 | 召回靠概念命中，支持中文连写词 |
 | 用户看不见检索发生 | 每次检索在正文交代命中情况 |
 
+**和全量采集路线的区别**：judgment vault 不靠事后验证来筛，而是在入库那一刻由 agent 主动判断 + 质量门槛拒收；用后反馈只做次级排序，不替代入库判断。它不是“另一个经验库”，而是“入口更窄、入库更确定”的那一个。
+
+> 检索基线（可复现）：compound 查询 R@1 85.4% / R@5 100%；20 个无意义查询 100% 正确拒绝。详见 `scripts/eval-*`。
+
 ## 它解决什么问题
 
 模型每次都从零开始：这次踩过的坑，下次还会踩；这次想通的做法，下次还得再想一遍。经验库让这些判断能跨会话留存。
-
-三条要求决定了它的设计：
-
-1. **记的东西真有用** —— 只收 agent 主动判断后写入的内容，不收机械抽取
-2. **能被找回来** —— 检索要能吃住中文连写复合词（"沙箱权限" 能命中含 "沙箱" 的条目）
-3. **用的时候让人知道** —— 每次检索都在回复正文里交代命中情况
 
 ## 四个工具
 
