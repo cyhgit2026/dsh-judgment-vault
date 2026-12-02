@@ -1,12 +1,16 @@
-# DSH Judgment Vault（判断金库）
+# DSH Judgment Vault（AI 经验判断库 / 防忘记忆本）
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml)
 
 许可证：MIT · 版本：1.1.0
 
-> 装完之后，模型跨会话复用你已经验证过的判断，而不是每次都从零试错。
->
-> 三条设计约束：只收 agent 主动判断 · 检索吃中文连写词 · 每次检索在正文交代命中。
+## 你有没有遇到过这些？
+
+- 昨天刚纠正过 AI 的写法，今天开新会话它又来一遍。
+- 每次都得在提示里重复同一条项目约定。
+- 明明上次验证过某个做法可行，换会话后又被推翻重来。
+
+这个插件就是为解决这些问题而做的。它有三条设计约束：只收 agent 主动判断 · 检索吃中文连写词 · 每次检索在正文交代命中。
 >
 > 注意：本插件通过 system prompt 修改 agent 的默认行为（任务前查库、学到判断当场写入、被质疑时先查证据），装上即生效。
 
