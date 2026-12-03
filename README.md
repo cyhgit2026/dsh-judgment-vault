@@ -3,7 +3,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.0
+许可证：MIT · 版本：1.1.1
 
 ## 你有没有遇到过这些？
 
@@ -17,20 +17,22 @@
 
 ## 安装
 
-**推荐：用插件市场 UI 安装。** 打开 DSH 的设置 → 插件 → 添加，输入安装源（**带完整 commit**，这样详情页才有「更新」按钮，以后点一下就能升级）：
+**推荐：用插件市场 UI 安装。** 打开 DSH 的设置 → 插件 → 添加，输入安装源（**带完整 commit**）：
 
 ```
-github:cyhgit2026/dsh-judgment-vault#dc98f865283b7e9138162459742132b36aee1df2
+github:cyhgit2026/dsh-judgment-vault#641ac54dc11d7a87e3a074dc1934dbd347ac07ba
 ```
 
 UI 会用 DSH 自带的 pnpm 完成安装，无需 npm 账号、也不需要系统 PATH 里有 pnpm。装完重启 DSH 生效。
 
-> 为什么带 `#<commit>`：DSH 只对「npm 版本」和「固定完整 commit 的 Git 源」显示更新按钮；写分支名或不带 commit 的 `github:` 源装完后没有更新入口，升级只能卸载重装。这个 hash 是发布基线，之后点「更新」会拉到更新的 commit，不必手动改。
+> 为什么带 `#<commit>`：写分支名或不带 commit 的 `github:` 源，pnpm 装完后无法确定装的是哪个版本，排障时说不清。这里钉的是本仓库的**发布基线**——即最新一次代码改动所在的 commit（文档提交不改变基线）。
+>
+> 升级方式：Git 源的包在 DSH 里**没有可供选择的版本列表**（`listVersions` 对 Git 源直接返回 `not-updatable`），所以「更新」入口由插件市场里点名 spec 的条目提供（`plugins.tab` 的 `update`）。没有那个入口时，把上面的 `#<commit>` 换成最新的完整 commit，重跑一次安装命令即可，库文件不受影响。
 
 **命令行安装**（需要系统 PATH 里有 pnpm；否则 `dsh plugin` 转发给 pnpm 时会报"pnpm 不是内部或外部命令"）：
 
 ```bash
-dsh plugin --profile web add github:cyhgit2026/dsh-judgment-vault#dc98f865283b7e9138162459742132b36aee1df2
+dsh plugin --profile web add github:cyhgit2026/dsh-judgment-vault#641ac54dc11d7a87e3a074dc1934dbd347ac07ba
 ```
 
 npm 发布后安装命令可简化为 `dsh plugin --profile web add dsh-judgment-vault`。
