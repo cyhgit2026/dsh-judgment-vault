@@ -3,7 +3,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.3
+许可证：MIT · 版本：1.1.4
 
 ## 你有没有遇到过这些？
 
@@ -106,6 +106,7 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 - 展开正文按入队顺序编号（`[1/2]`、`[2/2]`），使用类显示条目标题而不是 id 前缀，方便辨认是哪一条。
 - 合并后的顶层文字受宿主 120 字符上限约束，超长会被截断，故只放结论、不放摘要。
 - `DSH_VAULT_NOTICE=0` 可整体关闭。注意这条行会随请求发给模型（约 15–25 tokens/条），压成本就关掉它。
+- **热替换不丢行**。队列挂在进程全局（`Symbol.for("dsh-judgment-vault.pendingNotices")`）而不是模块级变量：本宿主装了 `@deepseek-ai/dsh-hmr`，插件文件变化时旧模块实例会被 dispose、新实例重新求值，模块级队列会连同旧实例一起消失。实测一轮里 5 次 `get` + 3 次 `feedback` + 2 次 `distill`，轮中装了新版插件，最后只报了重载之后那三条，前 6 条静默丢失、无任何日志。挂在全局后新实例接管旧队列，测试见 `scripts/test-notice-hmr.mjs`。
 
 按本机 220 轮实测：检索 121 次里未命中 108 次，所以**检索本身不留行**——若每次都出，"未命中"会把真正有效的信号淹掉；检索命中但没下钻 L2 也不留行，因为没有真的读到内容。
 
