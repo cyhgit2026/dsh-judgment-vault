@@ -9,11 +9,12 @@
   "bugs": {
     "url": "https://github.com/cyhgit2026/dsh-judgment-vault/issues"
   },
-  "version": "1.1.5",
+  "version": "1.1.6",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
@@ -43,6 +44,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     },
     "compatibility": {
       "dshReleases": {

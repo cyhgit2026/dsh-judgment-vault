@@ -3,7 +3,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.5
+许可证：MIT · 版本：1.1.6
 
 ## 你有没有遇到过这些？
 
@@ -87,7 +87,11 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 ### 对话里可见的一行：写入与使用合并
 
-工具行默认折叠，用户看不见"这轮到底对库做了什么"。所以插件在轮次结束（`agent/status` 变 `idle`）后往会话历史追加一条 `source.form: 'notice'` 的折叠行，顶层一行给结论，点开是明细。
+工具行默认折叠，用户看不见"这轮到底对库做了什么"。所以插件在**每个已完成轮次的尾部**显示一行：顶层一行给结论，与「本轮费用」同一位置、同一样式。
+
+这一行**不再写进会话历史**，而是渲染成客户端的常驻 Slot（`conversation.chat.turnTail`）。原因是实测出来的：旧做法往会话历史追加 `source.form: 'notice'` 的消息，而每次压缩都会替换掉会话表面的一个 seq 区间（`shadowedRange`），落在这个区间里的通知行就永久消失——在一条真实会话上测到 45 条通知行里 44 条被覆盖，唯一幸存的那条只是恰好落在快照边界之后。Slot 是页面的一部分，没有 seq，压缩碰不到它。
+
+数据经 Session 投影 `experienceNotice` 从主机流到页面（`useProjection('experienceNotice')`，与 `dsh-cost-meter` 取 `costUsage` 是同一条通道），按轮次分桶。**这一轮没有任何经验操作就没有这一行**——不需要额外的显示开关。
 
 写入（`experience_distill` 成功入库）和使用（`experience_feedback` 记 `helped`、`hurt`）**合并成同一行**，用 `｜` 并列两段：
 
@@ -99,17 +103,16 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 只看不写、只用不写的轮次也各自单独出行，不会因为缺了另一半就消失。
 规则：
 
-- **这一行只讲两件事：用了，和沉淀了。** `experience_get` 读到 L2 正文**不再留行**——读一条经验不等于用了它，只说明查了库。把它算作"使用"会让每轮都必然冒出一行，等于把"查看"谎报成"使用"。
+- **这一行只讲两件事：用了，和沉淀了。** `experience_get` 读到 L2 正文**不出行**——读一条经验不等于用了它，只说明查了库。把它算作"使用"会让每轮都必然冒出一行，等于把"查看"谎报成"使用"。
 - 只有 `experience_feedback` 回报了结论才算"用了"，措辞按结论区分：`helped` → "采用 N 条"，`hurt` → "无效 N 条"。
-- `neutral`（读了但没起决定性作用）**不进顶层、也不留行**：它不构成使用结论。这条记录仍会写进库、影响排序，只是不占对话可见位置。
+- `neutral`（读了但没起决定性作用）**不进顶层、也不出行**：它不构成使用结论。这条记录仍会写进库、影响排序，只是不占对话可见位置。
 - 同一轮里多次写入累加成"新增 N 条"，多次使用按类别分别计数；两类口径不同，绝不混成一个数字。
-- 展开正文按入队顺序编号（`[1/2]`、`[2/2]`），使用类显示条目标题而不是 id 前缀，方便辨认是哪一条。
-- 合并后的顶层文字受宿主 120 字符上限约束，超长会被截断，故只放结论、不放摘要。
-- `DSH_VAULT_NOTICE=0` 可整体关闭。注意这条行会随请求发给模型（约 15–25 tokens/条），压成本就关掉它。
-- **热替换不丢行**。队列挂在进程全局（`Symbol.for("dsh-judgment-vault.pendingNotices")`）而不是模块级变量：本宿主装了 `@deepseek-ai/dsh-hmr`，插件文件变化时旧模块实例会被 dispose、新实例重新求值，模块级队列会连同旧实例一起消失。挂在全局后新实例接管旧队列。
-- **热替换的边界**：这条保护只对"修复版代码自己排进队列的条目"生效。从旧版升到本版的那一次切换，仍会丢掉切换前已排队的条目——那是旧代码的模块级队列随旧实例消失，新版无从接管。所以升级后第一次看到的主通知行，可能不含升级前那几次调用的记录。
+- **口径明细**：投影只能看到会话事件（`tool/call` 的入参、`tool/result` 的正文与成功/失败），看不到工具返回值里的字段。所以"新增几条"是由结果正文认出来的（含"已存入"且不含"未重复写入"即记 1 条）。工具报错的调用不计入——失败不该显示成"做了"。
+- **展开层的条目名从哪来**：`distill` 的标题在入参里，`feedback` 的标题**只在结果正文里**（参数只有 `id` 和 `result`）。所以 `experience_feedback` 的返回值必须带 `title`，让 `renderFeedback` 把条目名渲染进正文，投影才能读到。1.1.6 之前这条链是断的（`execute` 返回 `setFeedback` 原样结果，没有 `title` 字段），实测 15 条真实反馈全部退化成 `采用 96952f13a713` 这样的 12 位哈希前缀，对"是哪一条"零信息量。
+- **`DSH_VAULT_NOTICE=1`** 可恢复旧的会话历史折叠行（默认关闭）。既然轮尾已有常驻行，再写一条历史消息就是重复。注意历史行会随请求发给模型（约 15–25 tokens/条）。
+- **存量轮次不受修复影响**：投影是按 turn 分桶从会话事件折出来的，历史轮次的事件里正文已经是旧的 id 前缀，改代码无法倒推。修复只对**升级之后新发生**的反馈生效；要看旧轮次的条目名，查库或用 `experience_search`。
 
-按本机 220 轮实测：检索 121 次里未命中 108 次，所以**检索本身不留行**——若每次都出，"未命中"会把真正有效的信号淹掉。下钻 `experience_get` 同样不留行：它是查证动作，不是使用结论。这一行的价值在于少而准，不在于覆盖每一次触碰。
+按本机 220 轮实测：检索 121 次里未命中 108 次，所以**检索本身不出行**——若每次都出，"未命中"会把真正有效的信号淹掉。下钻 `experience_get` 同样不出行：它是查证动作，不是使用结论。这一行的价值在于少而准，不在于覆盖每一次触碰。
 
 ### 自带的行为引导
 
