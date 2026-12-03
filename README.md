@@ -3,7 +3,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.6
+许可证：MIT · 版本：1.1.8
 
 ## 你有没有遇到过这些？
 
@@ -179,7 +179,9 @@ L3 返回 `{session_id, seq_range}`，原文用 `sessionQuery.readEvent` 回读�
 
 路径抽取的字符类**覆盖 Unicode**——早先写死 ASCII，含中文的路径一个都抽不出来，而"抽不出实体则放行"的短路分支会让编造的中文路径完全不设防，那恰是中文环境里最容易编造的内容。
 
-同时必须显式排除中英文标点。全角标点尤其容易漏：它既不在 `\s` 里也不是 ASCII，中文正文里路径后面常紧跟全角逗号（`见 D:\别的盘\fake，然后重启`），不排除就会把标点和后续句子一并吞进路径实体，实体在原文里 `indexOf` 失败，好条目反被判成幻觉。半角标点也要写进排除集——旧版靠 `[A-Za-z0-9_.@-]` 白名单本就把它们挡在外面，放宽到 Unicode 后必须显式排除，才能保持 ASCII 路径的抽取边界不变。
+同时必须显式排除中英文标点。全角标点尤其容易漏：它既不在 `\s` 里也不是 ASCII，中文正文里路径后面常紧跟全角逗号（`见 D:\别的盘\fake，然后重启`），不排除就会把标点和后续句子一并吞进路径实体，实体在原文里 `indexOf` 失败，好条目反被判成幻觉。
+
+但只排除标点**还不足以**让 ASCII 边界保持不变：旧版白名单 `[A-Za-z0-9_.@-]` 除了标点，还把 `# $ % & + = ^ ~` 这 8 个字符挡在路径段之外。对 33–126 全量逐字符比对，这 8 个是仅有的差异来源，其余 ASCII 字符两版行为一致。其中 `~` 会造成真实误拒：条目写 `~/.dsh/experience-library/experience.db`、原文写 `.dsh/...`（没有波浪号）时，新版把波浪号吞进路径段，`indexOf` 失败 → 好条目被判 `HALLUCINATION_ENTITY`。兜底回扫路的 L3 是会话原文，正是这条误拒的暴露面。故这 8 个字符须与标点一并列入排除集，改后同一套全量扫描与旧白名单零差异。
 
 ## 触发途径
 
