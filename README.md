@@ -20,7 +20,7 @@
 **推荐：用插件市场 UI 安装。** 打开 DSH 的设置 → 插件 → 添加，输入安装源（**带完整 commit**）：
 
 ```
-github:cyhgit2026/dsh-judgment-vault#641ac54dc11d7a87e3a074dc1934dbd347ac07ba
+github:cyhgit2026/dsh-judgment-vault#203a1a5e24f7c626724cffd0231a9a005857d22d
 ```
 
 UI 会用 DSH 自带的 pnpm 完成安装，无需 npm 账号、也不需要系统 PATH 里有 pnpm。装完重启 DSH 生效。
@@ -32,7 +32,7 @@ UI 会用 DSH 自带的 pnpm 完成安装，无需 npm 账号、也不需要系�
 **命令行安装**（需要系统 PATH 里有 pnpm；否则 `dsh plugin` 转发给 pnpm 时会报"pnpm 不是内部或外部命令"）：
 
 ```bash
-dsh plugin --profile web add github:cyhgit2026/dsh-judgment-vault#641ac54dc11d7a87e3a074dc1934dbd347ac07ba
+dsh plugin --profile web add github:cyhgit2026/dsh-judgment-vault#203a1a5e24f7c626724cffd0231a9a005857d22d
 ```
 
 npm 发布后安装命令可简化为 `dsh plugin --profile web add dsh-judgment-vault`。
