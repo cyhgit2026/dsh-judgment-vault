@@ -3,7 +3,7 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.4
+许可证：MIT · 版本：1.1.5
 
 ## 你有没有遇到过这些？
 
@@ -89,26 +89,27 @@ experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
 
 工具行默认折叠，用户看不见"这轮到底对库做了什么"。所以插件在轮次结束（`agent/status` 变 `idle`）后往会话历史追加一条 `source.form: 'notice'` 的折叠行，顶层一行给结论，点开是明细。
 
-写入（`experience_distill` 成功入库）和使用（`experience_get` 读到 L2 正文 / `experience_feedback` 记 `helped`、`hurt`）**合并成同一行**，用 `｜` 并列两段：
+写入（`experience_distill` 成功入库）和使用（`experience_feedback` 记 `helped`、`hurt`）**合并成同一行**，用 `｜` 并列两段：
 
 ```
-经验沉淀：新增 1 条｜经验使用：读取 2 条
 经验沉淀：新增 1 条｜经验使用：采用 1 条
+经验沉淀：新增 2 条，覆盖 1 条旧条目｜经验使用：采用 1 条，无效 1 条
 ```
 
+只看不写、只用不写的轮次也各自单独出行，不会因为缺了另一半就消失。
 规则：
 
-- **读到 L2 正文就算"有效使用"**。这是本插件对"用了经验"的判定口径。只靠 `experience_feedback` 不够用：本机 220 轮实测中 `experience_search` 121 次、`experience_get` 33 次（19 轮真的读到了正文），而 `experience_feedback` 只有 4 次——只认 feedback 等于这一行几乎永远不出现。
-- 三种使用动作措辞不同，不互相冒充：`helped`/`hurt` → "采用 N 条 / 无效 N 条"；读到 L2 但没回报 → "读取 N 条"；`neutral` → 不进顶层，只出现在展开正文里。
-- 同一条经验先被 `experience_get` 读到、又被 `experience_feedback` 回报时**归并为一条**（按结论优先），不写成"读取 1 条 + 采用 1 条"把一条经验说成两条。
+- **这一行只讲两件事：用了，和沉淀了。** `experience_get` 读到 L2 正文**不再留行**——读一条经验不等于用了它，只说明查了库。把它算作"使用"会让每轮都必然冒出一行，等于把"查看"谎报成"使用"。
+- 只有 `experience_feedback` 回报了结论才算"用了"，措辞按结论区分：`helped` → "采用 N 条"，`hurt` → "无效 N 条"。
+- `neutral`（读了但没起决定性作用）**不进顶层、也不留行**：它不构成使用结论。这条记录仍会写进库、影响排序，只是不占对话可见位置。
 - 同一轮里多次写入累加成"新增 N 条"，多次使用按类别分别计数；两类口径不同，绝不混成一个数字。
-- 读取 `L3` 不留行：L3 只是"原文在哪"的指针，没有读到任何经验内容。读取失败同样不留行——没读到就不构成使用。
 - 展开正文按入队顺序编号（`[1/2]`、`[2/2]`），使用类显示条目标题而不是 id 前缀，方便辨认是哪一条。
 - 合并后的顶层文字受宿主 120 字符上限约束，超长会被截断，故只放结论、不放摘要。
 - `DSH_VAULT_NOTICE=0` 可整体关闭。注意这条行会随请求发给模型（约 15–25 tokens/条），压成本就关掉它。
-- **热替换不丢行**。队列挂在进程全局（`Symbol.for("dsh-judgment-vault.pendingNotices")`）而不是模块级变量：本宿主装了 `@deepseek-ai/dsh-hmr`，插件文件变化时旧模块实例会被 dispose、新实例重新求值，模块级队列会连同旧实例一起消失。实测一轮里 5 次 `get` + 3 次 `feedback` + 2 次 `distill`，轮中装了新版插件，最后只报了重载之后那三条，前 6 条静默丢失、无任何日志。挂在全局后新实例接管旧队列，测试见 `scripts/test-notice-hmr.mjs`。
+- **热替换不丢行**。队列挂在进程全局（`Symbol.for("dsh-judgment-vault.pendingNotices")`）而不是模块级变量：本宿主装了 `@deepseek-ai/dsh-hmr`，插件文件变化时旧模块实例会被 dispose、新实例重新求值，模块级队列会连同旧实例一起消失。挂在全局后新实例接管旧队列。
+- **热替换的边界**：这条保护只对"修复版代码自己排进队列的条目"生效。从旧版升到本版的那一次切换，仍会丢掉切换前已排队的条目——那是旧代码的模块级队列随旧实例消失，新版无从接管。所以升级后第一次看到的主通知行，可能不含升级前那几次调用的记录。
 
-按本机 220 轮实测：检索 121 次里未命中 108 次，所以**检索本身不留行**——若每次都出，"未命中"会把真正有效的信号淹掉；检索命中但没下钻 L2 也不留行，因为没有真的读到内容。
+按本机 220 轮实测：检索 121 次里未命中 108 次，所以**检索本身不留行**——若每次都出，"未命中"会把真正有效的信号淹掉。下钻 `experience_get` 同样不留行：它是查证动作，不是使用结论。这一行的价值在于少而准，不在于覆盖每一次触碰。
 
 ### 自带的行为引导
 

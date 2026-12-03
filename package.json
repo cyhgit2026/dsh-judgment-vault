@@ -9,7 +9,7 @@
   "bugs": {
     "url": "https://github.com/cyhgit2026/dsh-judgment-vault/issues"
   },
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
