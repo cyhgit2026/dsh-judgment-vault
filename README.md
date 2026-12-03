@@ -1,6 +1,7 @@
 # DSH Judgment Vault（AI 经验判断库 / 防忘记忆本）
 
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
+[![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
 许可证：MIT · 版本：1.1.0
 
