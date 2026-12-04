@@ -3,7 +3,9 @@
 docs/
 
 # 测试/维护脚本含本机绝对路径，对别人不可用，也不随插件发布。
-scripts/
+# 例外：test-reminder.mjs 是 README 引用的 34 项单测，无本机绝对路径、对别人可用，纳入仓库。
+scripts/*
+!scripts/test-reminder.mjs
 
 # Node
 node_modules/
