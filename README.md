@@ -71,10 +71,14 @@ npm 发布后安装命令可简化为 `dsh plugin --profile web add dsh-judgment
 只写不反馈，库就无法区分好经验和坏经验。用了某条经验之后，回报一句：
 
 ```
-experience_feedback({id, result: "helped"})   // 按它做成了
+experience_feedback({id, result: "helped"})   // 它改变了你的做法
 experience_feedback({id, result: "hurt"})     // 它是错的/误导了
-experience_feedback({id, result: "neutral"})  // 看了，但没起决定作用
+experience_feedback({id, result: "neutral"})  // 看了，但什么都没改变
 ```
+
+**判据按「判断」算，不按「任务」算**：这个库的单位是一条条判断对不对，不是任务成没成。所以 `helped` 的门槛是"这条经验改变了你的实际动作"，**靠它避开一个坑也算**——哪怕任务最终没做完、后面还走了别的路。`neutral` 的准确含义是"读完没有任何动作被改变"；如果因为"任务没成功"就把避坑记成 `neutral`，库就学不到任何东西，而避坑恰恰是最值得记的。
+
+这条口径写在工具定义的 `result` 字段描述里（模型每次调用都看得到），不只是本文档的说明。
 
 反馈是**稀疏信号**：
 
