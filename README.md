@@ -62,9 +62,9 @@ npm 发布后安装命令可简化为 `dsh plugin --profile web add dsh-judgment
 | 工具 | 用途 |
 |---|---|
 | `experience_search(keyword)` | 按概念检索，返回每条一句话摘要 |
-| `experience_get(id, L2\|L3)` | L2 读完整条目；L3 取 `{session_id, seq_range}` 位置指针 |
+| `experience_get(id, L2\|L3)` | L2 读完整条目；L3 返回原文片段（插件代读，脱敏+截断） |
 | `experience_feedback(id, result)` | 用后回报 `helped` / `hurt` / `neutral`，影响以后排序 |
-| `experience_distill({title, insight})` | 写入一条经验 |
+| `experience_distill({title, insight})` | 写入一条经验；无参调用 = 用当前模型做增量蒸馏（safety net） |
 
 ### 用后反馈：让库知道哪些经验真的有用
 
@@ -111,7 +111,7 @@ experience_feedback({id, result: "neutral"})  // 看了，但什么都没改变
 - 只有 `experience_feedback` 回报了结论才算"用了"，措辞按结论区分：`helped` → "采用 N 条"，`hurt` → "无效 N 条"。
 - `neutral`（读了但没起决定性作用）**不进顶层、也不出行**：它不构成使用结论。这条记录仍会写进库、影响排序，只是不占对话可见位置。
 - 同一轮里多次写入累加成"新增 N 条"，多次使用按类别分别计数；两类口径不同，绝不混成一个数字。
-- **口径明细**：投影只能看到会话事件（`tool/call` 的入参、`tool/result` 的正文与成功/失败），看不到工具返回值里的字段。所以"新增几条"是由结果正文认出来的（含"已存入"且不含"未重复写入"即记 1 条）。工具报错的调用不计入——失败不该显示成"做了"。
+- **口径明细**：投影优先读 `tool/result` 事件的结构化 `meta` 字段（由工具 output 的 `presentationMeta` 产生，携带 inserted / superseded / result / title），据此计数；读不到 `meta` 时退回正文反解（含"已存入"且不含"未重复写入"即记 1 条）。工具报错的调用不计入——失败不该显示成"做了"。
 - **展开层的条目名从哪来**：`distill` 的标题在入参里，`feedback` 的标题**只在结果正文里**（参数只有 `id` 和 `result`）。所以 `experience_feedback` 的返回值必须带 `title`，让 `renderFeedback` 把条目名渲染进正文，投影才能读到。1.1.6 之前这条链是断的（`execute` 返回 `setFeedback` 原样结果，没有 `title` 字段），实测 15 条真实反馈全部退化成 `采用 96952f13a713` 这样的 12 位哈希前缀，对"是哪一条"零信息量。
 - **`DSH_VAULT_NOTICE=1`** 可恢复旧的会话历史折叠行（默认关闭）。既然轮尾已有常驻行，再写一条历史消息就是重复。注意历史行会随请求发给模型（约 15–25 tokens/条）。
 - **存量轮次不受修复影响**：投影是按 turn 分桶从会话事件折出来的，历史轮次的事件里正文已经是旧的 id 前缀，改代码无法倒推。修复只对**升级之后新发生**的反馈生效；要看旧轮次的条目名，查库或用 `experience_search`。
