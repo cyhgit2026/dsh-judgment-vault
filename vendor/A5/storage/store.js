@@ -102,7 +102,7 @@ function search(db, query, opts) {
     FROM l2_entries e JOIN l1_summary s ON s.id=e.id
     WHERE e.status='active' AND (e.trigger LIKE ? ${ESC} OR e.steps LIKE ? ${ESC}
        OR e.evidence_quote LIKE ? ${ESC} OR s.summary LIKE ? ${ESC})
-    ORDER BY rank_tier ASC, e.created_at DESC LIMIT ?`;
+    ORDER BY rank_tier ASC, e.created_at DESC`;
 
   // 反馈处理：
   //  - hurt（"错了/误导"）是明确的错误信号，默认从召回中抑制——
@@ -118,14 +118,19 @@ function search(db, query, opts) {
       return (a.rank_tier - b.rank_tier)
         || (bonus(a) - bonus(b))
         || String(b.created_at || "").localeCompare(String(a.created_at || ""));
-    }).map(function (r) { const c = Object.assign({}, r); delete c.created_at; return c; });
+    }).map(function (r) { return Object.assign({}, r, { helped: fb[r.id] === "helped" }); });
   }
 
   function likeSearch() {
-    return feedbackRank(db.prepare(LIKE_SQL).all(like, like, like, like, like, limit));
+    // 不先 LIMIT：hurt 在 feedbackRank 里才被滤掉，先截断会让 hurt 吃掉名额。
+    return feedbackRank(db.prepare(LIKE_SQL).all(like, like, like, like, like)).slice(0, limit);
   }
   // 两字中文等短词：trigram 不可用，直接 LIKE。
   if (q.length < 3) return { mode: "like_short", hits: likeSearch() };
+  // FTS5 把双引号、*、-、()、:、^ 以及整词 AND/OR/NOT/NEAR 当查询语法/操作符，
+  // 原样传给 MATCH 会报错或返回错误结果。命中时不做转义，直接跳过 FTS 走 LIKE。
+  const ftsUnsafe = /["*\-():^]/.test(q) || /^(and|or|not|near)$/i.test(q);
+  if (ftsUnsafe) return { mode: "like_special", hits: likeSearch() };
   let rows;
   try {
     // 取比 limit 更宽的候选，重排后再截断，避免"标题命中"被 FTS 原始顺序挤出去。
@@ -181,7 +186,8 @@ function triggerKey(s) {
 function findInSession(db, sessionId, trigger) {
   const key = triggerKey(trigger);
   if (!key) return null;
-  const rows = db.prepare("SELECT id, trigger, status, created_at FROM l2_entries WHERE source_session=? AND status='active'").all(sessionId);
+  // 全局按归一化 trigger 去重，跨会话同题经验互相顶替；sessionId 保留在签名里但不再参与 WHERE。
+  const rows = db.prepare("SELECT id, trigger, status, created_at FROM l2_entries WHERE status='active'").all();
   for (const r of rows) if (triggerKey(r.trigger) === key) return r;
   return null;
 }

@@ -9,7 +9,7 @@
   "bugs": {
     "url": "https://github.com/cyhgit2026/dsh-judgment-vault/issues"
   },
-  "version": "1.1.13",
+  "version": "1.1.14",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -51,11 +51,6 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.2-rc.5": "compatible"
-      }
     }
   },
   "peerDependencies": {

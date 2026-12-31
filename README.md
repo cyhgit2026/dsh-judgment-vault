@@ -1,9 +1,9 @@
 # DSH Judgment Vault（AI 经验判断库 / 防忘记忆本）
 
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-green.svg)](cordis.patch.yml) .
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) · [![dsh-plugin](https://img.shields.io/badge/dsh--plugin-compatible-green.svg)](https://github.com/topics/dsh-plugin) · [![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.2-green.svg)](cordis.patch.yml) .
 [![dsh.so risk](https://cdn.dsh.so/badge/dsh-judgment-vault-cyhgit2026.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge) .[![dsh.so install · dsh 0.2.3-alpha.2](https://cdn.dsh.so/badge/install/dsh-judgment-vault-cyhgit2026@0.2.3-alpha.2.svg)](https://www.dsh.so/artifact/dsh-judgment-vault-cyhgit2026/?ref=badge-install)
 
-许可证：MIT · 版本：1.1.12
+许可证：MIT · 版本：1.1.14
 
 ## 你有没有遇到过这些？
 
@@ -157,9 +157,9 @@ experience_feedback({id, result: "neutral"})  // 看了，但什么都没改变
 
 **insight 写可复用结论，带上成立条件。**
 
-### L3 只是指针
+### L3 回读原文
 
-L3 返回 `{session_id, seq_range}`，原文用 `sessionQuery.readEvent` 回读。这样库不存原文，不会膨胀，也逼着引用可回溯。
+L3 返回 `{session_id, seq_range}` 和**由插件代读回来的原文片段**（脱敏 + 截断）。`sessionQuery.readEvent` 是 Host 服务、模型调不到，所以由插件代读后把片段交给模型。库不存原文，不会膨胀，也逼着引用可回溯。
 
 > 兼容性：会话定位依赖 DSH 的 `sessionQuery` 服务（由 `dsh-session-query-sqlite` 提供，随 DSH 桌面/Web 版一起安装）。精简配置若未挂载该服务，L3 回读会失败，且 `experience_distill` 写入也会因无法取得真实 seq 而被拒（`pointer_unresolved`）——这是刻意的：宁可拒绝，也不写入不可回溯的假指针。桌面/Web 标准版不受影响。
 
@@ -192,6 +192,8 @@ L3 返回 `{session_id, seq_range}`，原文用 `sessionQuery.readEvent` 回读�
 ### 实体可回溯（`HALLUCINATION_ENTITY`）
 
 从正文抽出的命令名、路径、版本号、API 名，必须能在原始会话原文（L3）里逐个找到，否则整条拒收；pointer 的 seq 也必须是真实存在的事件序号。
+
+> 说明：这条「实体可回溯」是**兜底回扫（`/distill`）**的硬门槛——那条路的 L3 是真实会话原文。agent 主动写入（`experience_distill({title, insight})`）没有「另一份原文」可比，正文就是它自己形成的判断，所以实体核对是对照 insight 自身做的（自证），只拦明文密钥与指针结构，不独立验证来源。这是刻意的：正在写入的会话尚未落盘，强制读会话文件会误判为不可回溯而无法沉淀。
 
 路径抽取的字符类**覆盖 Unicode**——早先写死 ASCII，含中文的路径一个都抽不出来，而"抽不出实体则放行"的短路分支会让编造的中文路径完全不设防，那恰是中文环境里最容易编造的内容。
 
@@ -232,7 +234,7 @@ L3 返回 `{session_id, seq_range}`，原文用 `sessionQuery.readEvent` 回读�
 
 **1. 字面检索有规模上限。** 检索用 trigram + bigram + LIKE 字面匹配，没有语义/向量检索。换个说法就查不到——搜「文件权限被拒」找不到只写了「EPERM 沙箱拒绝」的条目。几十到几百条规模下字面重合足够；规模再大时召回率会下降，这是轻量设计的取舍。
 
-**2. 库只增不减。** 只做同键去重 + 新覆盖旧，不做失效扫描、生命周期管理或复杂证伪。若一条经验从未被标为 `hurt`，它会一直参与检索——所以请对召回内容保持事实核查，不要无条件信任。显式 `hurt` 反馈会抑制该条目的日常召回（唯一的"不再复用"途径）；要永久清除条目只能人工删库重建。
+**2. 库只增不减。** 只做跨会话同题去重（按归一化 trigger）+ 新覆盖旧，不做失效扫描、生命周期管理或复杂证伪。若一条经验从未被标为 `hurt`，它会一直参与检索——所以请对召回内容保持事实核查，不要无条件信任。显式 `hurt` 反馈会抑制该条目的日常召回（唯一的"不再复用"途径）；要永久清除条目只能人工删库重建。
 
 </details>
 
@@ -280,9 +282,11 @@ FTS5 trigram 要求整串连续子串，而库里存的是短词，所以「沙�
 
 三步都通，说明整条链路（工具注册 → 执行 → SQLite 读写 → 结果投影 → 回到模型）正常，不是只显示了名字。`experience_search` 是最高频入口，它通了基本就能确认插件真的在运行。
 
-## 兼容性声明（给市场扫描器）
+## 兼容性声明
 
-安装源为 GitHub 仓库（`github:cyhgit2026/dsh-judgment-vault`）；`package.json` 声明了 `dsh.bundle.patch`（`./cordis.patch.yml`），仓库带有 `dsh-plugin` topic，可被社区市场自动收录。当前在 DSH `0.2.2-rc.5` 上验证通过（见 `dsh.compatibility.dshReleases`）。
+安装源为 GitHub 仓库（`github:cyhgit2026/dsh-judgment-vault`）；`package.json` 声明了 `dsh.bundle.patch`（`./cordis.patch.yml`），仓库带有 `dsh-plugin` topic，可被社区市场自动收录。
+
+版本要求只写最低版本：`engines.node` 为 `>=22.15.0`，`peerDependencies` 为 `@deepseek-ai/cordis ^4.0.1`（与宿主 4.x 匹配）。没有 `engines.dsh` 时，DSH 不看任何 DSH 版本上限，插件在任意 DSH 版本上都尝试加载。
 
 > 注：`dsh-experience-library` 这个 npm 名已被同类项目占用，故改用 `dsh-judgment-vault`；当前通过 GitHub 源安装，无需 npm 账号。
 
